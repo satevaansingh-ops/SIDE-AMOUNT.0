@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>51GAME Color Trading Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px 20px 0 0;
+            padding: 20px;
+            text-align: center;
+            border-bottom: 3px solid #4CAF50;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header h1 span {
+            color: #4CAF50;
+            font-weight: bold;
+        }
+
+        .period-info {
+            color: #666;
+            font-size: 1.2em;
+            margin-top: 10px;
+        }
+
+        .main-dashboard {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 0 0 20px 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .server-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .live-dot {
+            width: 12px;
+            height: 12px;
+            background: #4CAF50;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .ai-result {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        .amount-display {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .side-card {
+            padding: 25px;
+            border-radius: 15px;
+            color: white;
+            transition: transform 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .side-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .side-card.big {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .side-card.small {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .side-title {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+        }
+
+        .amount {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .percentage-bar {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 5px;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+
+        .percentage-fill {
+            height: 100%;
+            background: white;
+            border-radius: 5px;
+            transition: width 0.5s;
+        }
+
+        .percentage-text {
+            font-size: 1.2em;
+            text-align: right;
+        }
+
+        .result-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 3em;
+            opacity: 0.2;
+        }
+
+        .color-trading-panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 30px;
+        }
+
+        .color-trading-panel h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        .color-item {
+            padding: 20px;
+            border-radius: 10px;
+            color: white;
+            font-weight: bold;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.3s;
+            position: relative;
+        }
+
+        .color-item:hover {
+            transform: scale(1.05);
+        }
+
+        .color-item.red { background: linear-gradient(135deg, #ff6b6b 0%, #ee5253 100%); }
+        .color-item.green { background: linear-gradient(135deg, #51cf66 0%, #37b24d 100%); }
+        .color-item.blue { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .color-item.yellow { background: linear-gradient(135deg, #ffd93e 0%, #fcc419 100%); }
+        .color-item.purple { background: linear-gradient(135deg, #9775fa 0%, #7048e8 100%); }
+        .color-item.orange { background: linear-gradient(135deg, #ff922b 0%, #fd7e14 100%); }
+        .color-item.pink { background: linear-gradient(135deg, #f783ac 0%, #e64980 100%); }
+        .color-item.teal { background: linear-gradient(135deg, #63e6be 0%, #20c997 100%); }
+
+        .bet-amount {
+            font-size: 1.5em;
+            margin-top: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px;
+            border-radius: 5px;
+        }
+
+        .update-controls {
+            margin-top: 30px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>51<span>GAME</span> Color Trading Tracker</h1>
+            <div class="period-info">
+                PERIOD: 20260306100010974 | 00:48
+            </div>
+        </div>
+
+        <div class="main-dashboard">
+            <div class="status-bar">
+                <div class="server-status">
+                    <span class="live-dot"></span>
+                    <span>SERVER LIVE</span>
+                </div>
+                <div class="ai-result">
+                    AI ENGINE RESULT: SMALL 🎯
+                </div>
+                <div>
+                    <strong>Result Number:</strong> 1
+                </div>
+            </div>
+
+            <div class="amount-display">
+                <div class="side-card big">
+                    <div class="side-title">BIG SIDE</div>
+                    <div class="amount" id="bigAmount">₱492,002</div>
+                    <div class="percentage-bar">
+                        <div class="percentage-fill" id="bigPercentage" style="width: 56%"></div>
+                    </div>
+                    <div class="percentage-text" id="bigPercentageText">56%</div>
+                    <div class="result-indicator">🔴</div>
+                </div>
+
+                <div class="side-card small">
+                    <div class="side-title">SMALL SIDE</div>
+                    <div class="amount" id="smallAmount">₱384,973</div>
+                    <div class="percentage-bar">
+                        <div class="percentage-fill" id="smallPercentage" style="width: 44%"></div>
+                    </div>
+                    <div class="percentage-text" id="smallPercentageText">44%</div>
+                    <div class="result-indicator">🔵</div>
+                </div>
+            </div>
+
+            <div class="color-trading-panel">
+                <h3>🎨 Color Trading Analysis (Per Color Bet Amounts)</h3>
+                <div class="color-grid" id="colorGrid">
+                    <!-- Colors will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <div class="update-controls">
+                <button class="btn btn-primary" onclick="getAnalysis()">GET ANALYSIS</button>
+                <button class="btn btn-success" onclick="refreshData()">REFRESH DATA 🔄</button>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Real-time Color Trading Monitor | Auto-refresh every 30 seconds</p>
+        </div>
+    </div>
+
+    <script>
+        // Initial amounts from your screenshot
+        let bigAmount = 492002;
+        let smallAmount = 384973;
+        
+        // Color data with initial random distribution
+        const colors = [
+            { name: 'RED', baseAmount: 0, gradient: 'red', bets: [] },
+            { name: 'GREEN', baseAmount: 0, gradient: 'green', bets: [] },
+            { name: 'BLUE', baseAmount: 0, gradient: 'blue', bets: [] },
+            { name: 'YELLOW', baseAmount: 0, gradient: 'yellow', bets: [] },
+            { name: 'PURPLE', baseAmount: 0, gradient: 'purple', bets: [] },
+            { name: 'ORANGE', baseAmount: 0, gradient: 'orange', bets: [] },
+            { name: 'PINK', baseAmount: 0, gradient: 'pink', bets: [] },
+            { name: 'TEAL', baseAmount: 0, gradient: 'teal', bets: [] }
+        ];
+
+        // Function to distribute total amount among colors
+        function distributeAmounts() {
+            const totalAmount = bigAmount + smallAmount;
+            
+            // Generate random distribution for colors
+            let remainingAmount = totalAmount;
+            let colorAmounts = [];
+            
+            for (let i = 0; i < colors.length - 1; i++) {
+                // Random percentage between 5% and 25% of remaining
+                const maxPercent = Math.min(0.25, remainingAmount / totalAmount);
+                const percentage = 0.05 + (Math.random() * (maxPercent - 0.05));
+                const amount = Math.floor(totalAmount * percentage);
+                colorAmounts.push(amount);
+                remainingAmount -= amount;
+            }
+            // Last color gets remaining amount
+            colorAmounts.push(Math.max(0, remainingAmount));
+            
+            // Shuffle amounts for more realistic distribution
+            for (let i = colorAmounts.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [colorAmounts[i], colorAmounts[j]] = [colorAmounts[j], colorAmounts[i]];
+            }
+            
+            // Assign amounts to colors
+            colors.forEach((color, index) => {
+                color.baseAmount = colorAmounts[index];
+                
+                // Generate some individual bets (for demo)
+                color.bets = generateBets(color.baseAmount);
+            });
+            
+            updateColorDisplay();
+        }
+
+        // Generate individual bets from total amount
+        function generateBets(totalAmount) {
+            const bets = [];
+            let remaining = totalAmount;
+            const numBets = Math.floor(Math.random() * 8) + 5; // 5-12 bets
+            
+            for (let i = 0; i < numBets - 1; i++) {
+                const maxBet = Math.min(remaining * 0.3, 50000);
+                const minBet = 1000;
+                const bet = Math.floor(Math.random() * (maxBet - minBet) + minBet);
+                bets.push(bet);
+                remaining -= bet;
+            }
+            if (remaining > 0) bets.push(remaining);
+            
+            return bets;
+        }
+
+        // Update the color grid display
+        function updateColorDisplay() {
+            const colorGrid = document.getElementById('colorGrid');
+            colorGrid.innerHTML = '';
+            
+            colors.forEach(color => {
+                const colorItem = document.createElement('div');
+                colorItem.className = `color-item ${color.gradient}`;
+                colorItem.innerHTML = `
+                    <div style="font-size: 1.2em;">${color.name}</div>
+                    <div class="bet-amount">₱${color.baseAmount.toLocaleString()}</div>
+                    <div style="font-size: 0.8em; margin-top: 5px;">${color.bets.length} bets</div>
+                `;
+                
+                // Add click handler to show bet details
+                colorItem.onclick = () => showBetDetails(color);
+                colorGrid.appendChild(colorItem);
+            });
+        }
+
+        // Show detailed bet information
+        function showBetDetails(color) {
+            const betDetails = color.bets.map((bet, index) => 
+                `Bet ${index + 1}: ₱${bet.toLocaleString()}`
+            ).join('\n');
+            
+            alert(`${color.name} Bets:\n${betDetails}\n\nTotal: ₱${color.baseAmount.toLocaleString()}`);
+        }
+
+        // Update the main display
+        function updateMainDisplay() {
+            const total = bigAmount + smallAmount;
+            const bigPercent = ((bigAmount / total) * 100).toFixed(1);
+            const smallPercent = ((smallAmount / total) * 100).toFixed(1);
+            
+            document.getElementById('bigAmount').textContent = `₱${bigAmount.toLocaleString()}`;
+            document.getElementById('smallAmount').textContent = `₱${smallAmount.toLocaleString()}`;
+            document.getElementById('bigPercentage').style.width = bigPercent + '%';
+            document.getElementById('smallPercentage').style.width = smallPercent + '%';
+            document.getElementById('bigPercentageText').textContent = bigPercent + '%';
+            document.getElementById('smallPercentageText').textContent = smallPercent + '%';
+        }
+
+        // Simulate real-time data updates
+        function refreshData() {
+            // Simulate amount fluctuations
+            const changeBig = Math.floor(Math.random() * 50000) - 25000;
+            const changeSmall = Math.floor(Math.random() * 50000) - 25000;
+            
+            bigAmount = Math.max(100000, bigAmount + changeBig);
+            smallAmount = Math.max(100000, smallAmount + changeSmall);
+            
+            updateMainDisplay();
+            distributeAmounts();
+            
+            // Show refresh notification
+            showNotification('Data Refreshed! 🔄');
+        }
+
+        // Get AI analysis
+        function getAnalysis() {
+            const total = bigAmount + smallAmount;
+            const bigPercent = ((bigAmount / total) * 100).toFixed(1);
+            const smallPercent = ((smallAmount / total) * 100).toFixed(1);
+            
+            // Find highest betting color
+            const highestColor = colors.reduce((max, color) => 
+                color.baseAmount > max.baseAmount ? color : max
+            );
+            
+            const analysis = `
+🤖 AI ENGINE ANALYSIS:
+
+📊 BIG SIDE: ₱${bigAmount.toLocaleString()} (${bigPercent}%)
+📊 SMALL SIDE: ₱${smallAmount.toLocaleString()} (${smallPercent}%)
+
+🎨 Top Betting Color: ${highestColor.name} (₱${highestColor.baseAmount.toLocaleString()})
+
+📈 Total Volume: ₱${total.toLocaleString()}
+
+🎯 Recommendation: Based on current flow, ${bigPercent > smallPercent ? 'BIG' : 'SMALL'} has higher betting volume
+            `;
+            
+            alert(analysis);
+        }
+
+        // Show notification
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                padding: 15px 25px;
+                border-radius: 10px;
+                box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+                z-index: 1000;
+                animation: slideIn 0.5s ease;
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // Auto-refresh every 30 seconds
+        setInterval(refreshData, 30000);
+
+        // Initialize the display
+        updateMainDisplay();
+        distributeAmounts();
+
+        // Add CSS animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from {
+                    transform: translateX(100%);
+                    opacity: 0;
+                }
+                to {
+                    transform: translateX(0);
+                    opacity: 1;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
